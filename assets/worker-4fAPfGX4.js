@@ -373,20 +373,28 @@ _LIB_CACHE: dict = {}\r
 \r
 \r
 def _third_party():\r
-    """返回 (numpy模块或None, pandas模块或None)。"""\r
-    if 'done' not in _LIB_CACHE:\r
-        try:\r
-            import numpy as np\r
-        except ImportError:\r
-            np = None\r
-        try:\r
-            import pandas as pd\r
-        except ImportError:\r
-            pd = None\r
-        _LIB_CACHE['done'] = True\r
+    """返回 (numpy模块或None, pandas模块或None)。\r
+\r
+    Pyodide 下 wheel 是运行时按需加载的：首次序列化普通容器时 numpy/pandas 尚未加载，\r
+    不能永久缓存 None，否则后续加载 wheel 后仍识别不到 DataFrame/Series/np 标量。\r
+    仅当两者都已就绪时才锁定缓存（纯 Python 程序走轻量失败路径，无重复 import 开销）。\r
+    """\r
+    np = _LIB_CACHE.get('np')\r
+    pd = _LIB_CACHE.get('pd')\r
+    if np is None or pd is None:\r
+        if np is None:\r
+            try:\r
+                import numpy as np\r
+            except ImportError:\r
+                np = None\r
+        if pd is None:\r
+            try:\r
+                import pandas as pd\r
+            except ImportError:\r
+                pd = None\r
         _LIB_CACHE['np'] = np\r
         _LIB_CACHE['pd'] = pd\r
-    return _LIB_CACHE.get('np'), _LIB_CACHE.get('pd')\r
+    return np, pd\r
 \r
 \r
 def _repr_cut(obj, limit: int) -> str:\r
@@ -614,7 +622,7 @@ def serialize(value, limits, _depth: int = 0) -> dict:\r
 \r
 def _oid(obj) -> str:\r
     return f'o{hex(id(obj))[2:]}'\r
-`,E=`"""
+`,N=`"""
 轨迹采集运行器（Pyodide / Worker 版）。
 
 与 backend/tracer/runner.py 的事件结构完全一致，差异仅在入口：
@@ -925,4 +933,4 @@ def run_code(code: str, limits: Limits | None = None, emit_batch=None, is_cancel
     finally:
         sys.stdout = real_out
         writer.flush()
-`;let r=null,o=null,d=null,c=null,i=null,u={...p},f=!1,_=Promise.resolve();function a(n){_=_.then(n).catch(e=>{t({type:"error",message:String(e&&e.stack||e)})})}function t(n){self.postMessage(n)}function N(n){return n.baseUrl?n.baseUrl.endsWith("/")?n.baseUrl:`${n.baseUrl}/`:new URL("./pyodide/",self.location.href).href}function S(n){n.mkdirTree("/wpt/scaffold"),n.writeFile("/wpt/limits.py",b),n.writeFile("/wpt/serializer.py",k),n.writeFile("/wpt/tracer.py",E),n.writeFile("/wpt/imports.py",x),n.writeFile("/wpt/scaffold/__init__.py",v),n.writeFile("/wpt/scaffold/placeholder.py",g),n.writeFile("/wpt/scaffold/skeleton.py",w)}async function I(n){if(r)return;u={...p,...n.limits??{}},t({type:"status",status:"connecting"});const e=performance.now(),l=N(n);r=await(await import(`${l}pyodide.mjs`)).loadPyodide({indexURL:l}),n.interruptBuffer&&(i=new Int32Array(n.interruptBuffer),Atomics.store(i,0,0),r.setInterruptBuffer(new Uint8Array(n.interruptBuffer))),S(r.FS),r.runPython(y),o=r.globals.get("run"),d=r.globals.get("scaffold"),c=r.globals.get("analyze"),t({type:"status",status:"connected",detail:`启动 ${Math.round(performance.now()-e)}ms`})}let s=[],m=0;function h(n=!1){if(!s.length||!n&&s.length<400&&performance.now()-m<30)return;const e=s;s=[],m=performance.now(),t({type:"events",events:e})}function L(){return i!==null&&Atomics.load(i,0)!==0}async function F(n){if(!r||!o)throw new Error("运行时尚未就绪");if(!n.trim()){t({type:"error",message:"代码为空"});return}i&&Atomics.store(i,0,0),f=!0,t({type:"status",status:"running"});try{try{await r.loadPackagesFromImports(n)}catch(e){console.warn("loadPackagesFromImports failed",e)}o(n,JSON.stringify(u),e=>{s.push(...JSON.parse(e)),h()},i?L:null)}finally{h(!0),f=!1}}function z(n){if(!r||!d)throw new Error("运行时尚未就绪");const e=JSON.parse(d(n)),l={type:"skeleton",ok:e.ok,nodes:e.nodes,holes:e.holes};e.error&&(l.error=e.error),t(l)}function A(n){if(!r||!c)throw new Error("运行时尚未就绪");t({type:"imports",...JSON.parse(c(n))})}self.onmessage=n=>{const e=n.data;if(!(!e||typeof e!="object"))switch(e.type){case"init":a(()=>I(e));break;case"run":a(()=>F(e.code??""));break;case"scaffold":a(async()=>z(e.code??""));break;case"analyze":a(async()=>A(e.code??""));break;case"cancel":f?i?(Atomics.store(i,0,2),t({type:"status",status:"cancel_requested"})):t({type:"status",status:"idle",detail:"当前环境需由宿主终止运行时"}):t({type:"status",status:"idle"});break}}})();
+`;let r=null,o=null,d=null,c=null,i=null,u={...p},f=!1,_=Promise.resolve();function a(n){_=_.then(n).catch(e=>{t({type:"error",message:String(e&&e.stack||e)})})}function t(n){self.postMessage(n)}function E(n){return n.baseUrl?n.baseUrl.endsWith("/")?n.baseUrl:`${n.baseUrl}/`:new URL("./pyodide/",self.location.href).href}function S(n){n.mkdirTree("/wpt/scaffold"),n.writeFile("/wpt/limits.py",b),n.writeFile("/wpt/serializer.py",k),n.writeFile("/wpt/tracer.py",N),n.writeFile("/wpt/imports.py",x),n.writeFile("/wpt/scaffold/__init__.py",v),n.writeFile("/wpt/scaffold/placeholder.py",g),n.writeFile("/wpt/scaffold/skeleton.py",w)}async function I(n){if(r)return;u={...p,...n.limits??{}},t({type:"status",status:"connecting"});const e=performance.now(),l=E(n);r=await(await import(`${l}pyodide.mjs`)).loadPyodide({indexURL:l}),n.interruptBuffer&&(i=new Int32Array(n.interruptBuffer),Atomics.store(i,0,0),r.setInterruptBuffer(new Uint8Array(n.interruptBuffer))),S(r.FS),r.runPython(y),o=r.globals.get("run"),d=r.globals.get("scaffold"),c=r.globals.get("analyze"),t({type:"status",status:"connected",detail:`启动 ${Math.round(performance.now()-e)}ms`})}let s=[],m=0;function h(n=!1){if(!s.length||!n&&s.length<400&&performance.now()-m<30)return;const e=s;s=[],m=performance.now(),t({type:"events",events:e})}function L(){return i!==null&&Atomics.load(i,0)!==0}async function F(n){if(!r||!o)throw new Error("运行时尚未就绪");if(!n.trim()){t({type:"error",message:"代码为空"});return}i&&Atomics.store(i,0,0),f=!0,t({type:"status",status:"running"});try{try{await r.loadPackagesFromImports(n)}catch(e){console.warn("loadPackagesFromImports failed",e)}o(n,JSON.stringify(u),e=>{s.push(...JSON.parse(e)),h()},i?L:null)}finally{h(!0),f=!1}}function z(n){if(!r||!d)throw new Error("运行时尚未就绪");const e=JSON.parse(d(n)),l={type:"skeleton",ok:e.ok,nodes:e.nodes,holes:e.holes};e.error&&(l.error=e.error),t(l)}function A(n){if(!r||!c)throw new Error("运行时尚未就绪");t({type:"imports",...JSON.parse(c(n))})}self.onmessage=n=>{const e=n.data;if(!(!e||typeof e!="object"))switch(e.type){case"init":a(()=>I(e));break;case"run":a(()=>F(e.code??""));break;case"scaffold":a(async()=>z(e.code??""));break;case"analyze":a(async()=>A(e.code??""));break;case"cancel":f?i?(Atomics.store(i,0,2),t({type:"status",status:"cancel_requested"})):t({type:"status",status:"idle",detail:"当前环境需由宿主终止运行时"}):t({type:"status",status:"idle"});break}}})();
