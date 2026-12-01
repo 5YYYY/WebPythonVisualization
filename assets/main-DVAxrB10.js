@@ -407,22 +407,6 @@ if {{choice:age >= 18, age <= 18, age == 18}}:  # 选出判断"成年"的正确�
 else:\r
     status = "未成年"\r
 print("身份:", status)\r
-\r
-# 任务2：选择正确的返回值\r
-def double(n):\r
-    return {{choice:n * 2, n + 2, n ** 2}}  # 返回 n 的两倍\r
-print("double(5) =", double(5))\r
-\r
-# 任务3：选择正确的内置函数\r
-scores = [88, 92, 76, 85]\r
-print("最高分:", {{choice:max(scores), min(scores), sum(scores)}})\r
-print("总分:", {{choice:sum(scores), max(scores), len(scores)}})\r
-\r
-# 任务4：选择正确的运算符（放数值位置）\r
-a = 7\r
-b = 2\r
-print("余数:", {{choice:a % b, a // b, a / b}})\r
-print("整除:", {{choice:a // b, a % b, a / b}})\r
 `,JB=`# 挖空练习：补全递归函数\r
 def countdown(n):\r
     if n == 0:\r
