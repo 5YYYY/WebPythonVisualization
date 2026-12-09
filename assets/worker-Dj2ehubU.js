@@ -1,4 +1,4 @@
-(function(){"use strict";const p={max_steps:1e4,timeout_s:30,inactivity_s:10,max_output:65536,max_container:100,max_depth:3,max_repr:120};var y=`"""
+(function(){"use strict";const v={max_steps:1e4,timeout_s:30,inactivity_s:10,max_output:65536,max_container:100,max_depth:3,max_repr:120};var F=`"""
 Pyodide 运行时引导：把 JS 侧调用转换为 Python 入口。
 
 由 Worker 在写入内存文件系统后执行一次，暴露：
@@ -31,7 +31,7 @@ def scaffold(code):
 
 def analyze(code):
     return json.dumps(_analyze(code), ensure_ascii=False)
-`,x=`"""
+`,z=`"""
 依赖检测：扫描 import / from ... import 的顶层模块名并分类。
 
 - 标准库由 sys.stdlib_module_names 判定（Pyodide 内置 Python 版本为准）
@@ -72,7 +72,7 @@ def analyze(code: str) -> dict:
         else:
             unsupported.append(name)
     return {'supported': supported, 'unsupported': unsupported}
-`,b=`"""执行防护限制：步数、超时、输出截断。"""\r
+`,A=`"""执行防护限制：步数、超时、输出截断。"""\r
 \r
 from dataclasses import dataclass, asdict\r
 \r
@@ -92,8 +92,8 @@ class Limits:\r
 \r
 \r
 DEFAULT_LIMITS = Limits()\r
-`,v=`"""Pyodide 内 scaffold 包。"""\r
-`,g=`"""\r
+`,T=`"""Pyodide 内 scaffold 包。"""\r
+`,O=`"""\r
 占位符解析：扫描 ??? / {{choice:A,B,C}} 挖空，产出元数据与语法代理文本。\r
 \r
 - ???            → 自由填空（可带类型提示 ??? / ???:int）\r
@@ -200,7 +200,7 @@ def try_repair_and_parse(proxied: str):\r
             except SyntaxError as e2:\r
                 return None, f'{e2.msg} (line {e2.lineno})'\r
         return None, f'{e.msg} (line {e.lineno})'\r
-`,w=`"""\r
+`,H=`"""\r
 AST 骨架提取：把（含代理挖空的）AST 转为前端可渲染的骨架树 JSON。\r
 \r
 节点结构:\r
@@ -349,7 +349,7 @@ def extract(code: str) -> dict:\r
         hole_dicts.append(d)\r
 \r
     return {'ok': True, 'nodes': nodes, 'holes': hole_dicts, 'error': None}\r
-`,k=`"""\r
+`,B=`"""\r
 值序列化：把 Python 对象转换为可 JSON 化的快照结构。\r
 \r
 结构约定：\r
@@ -622,7 +622,7 @@ def serialize(value, limits, _depth: int = 0) -> dict:\r
 \r
 def _oid(obj) -> str:\r
     return f'o{hex(id(obj))[2:]}'\r
-`,N=`"""
+`,P=`"""
 轨迹采集运行器（Pyodide / Worker 版）。
 
 与 backend/tracer/runner.py 的事件结构完全一致，差异仅在入口：
@@ -933,4 +933,4 @@ def run_code(code: str, limits: Limits | None = None, emit_batch=None, is_cancel
     finally:
         sys.stdout = real_out
         writer.flush()
-`;let t=null,l=null,o=null,d=null,i=null,u={...p},f=!1,_=Promise.resolve();function c(n){_=_.then(n).catch(e=>{r({type:"error",message:String(e&&e.stack||e)})})}function r(n){self.postMessage(n)}function E(n){return n.baseUrl?n.baseUrl.endsWith("/")?n.baseUrl:`${n.baseUrl}/`:new URL("./pyodide/",self.location.href).href}function S(n){n.mkdirTree("/wpt/scaffold"),n.writeFile("/wpt/limits.py",b),n.writeFile("/wpt/serializer.py",k),n.writeFile("/wpt/tracer.py",N),n.writeFile("/wpt/imports.py",x),n.writeFile("/wpt/scaffold/__init__.py",v),n.writeFile("/wpt/scaffold/placeholder.py",g),n.writeFile("/wpt/scaffold/skeleton.py",w)}async function I(n){if(t)return;u={...p,...n.limits??{}},r({type:"status",status:"connecting"});const e=performance.now();try{const s=E(n);t=await(await import(`${s}pyodide.mjs`)).loadPyodide({indexURL:s}),n.interruptBuffer&&(i=new Int32Array(n.interruptBuffer),Atomics.store(i,0,0),t.setInterruptBuffer(new Uint8Array(n.interruptBuffer))),S(t.FS),t.runPython(y),l=t.globals.get("run"),o=t.globals.get("scaffold"),d=t.globals.get("analyze"),r({type:"status",status:"connected",detail:`启动 ${Math.round(performance.now()-e)}ms`})}catch(s){throw t=null,i=null,l=null,o=null,d=null,r({type:"status",status:"disconnected",detail:"初始化失败"}),s}}let a=[],m=0;function h(n=!1){if(!a.length||!n&&a.length<400&&performance.now()-m<30)return;const e=a;a=[],m=performance.now(),r({type:"events",events:e})}function L(){return i!==null&&Atomics.load(i,0)!==0}async function F(n){if(!t||!l)throw new Error("运行时尚未就绪");if(!n.trim()){r({type:"error",message:"代码为空"});return}i&&Atomics.store(i,0,0),f=!0,r({type:"status",status:"running"});try{r({type:"phase",step:"pkg",status:"start"});try{await t.loadPackagesFromImports(n),r({type:"phase",step:"pkg",status:"done"})}catch(e){r({type:"phase",step:"pkg",status:"error",detail:String((e==null?void 0:e.message)??e)}),console.warn("loadPackagesFromImports failed",e)}l(n,JSON.stringify(u),e=>{a.push(...JSON.parse(e)),h()},i?L:null)}finally{h(!0),f=!1}}function z(n){if(!t||!o)throw new Error("运行时尚未就绪");const e=JSON.parse(o(n)),s={type:"skeleton",ok:e.ok,nodes:e.nodes,holes:e.holes};e.error&&(s.error=e.error),r(s)}function A(n){if(!t||!d)throw new Error("运行时尚未就绪");r({type:"imports",...JSON.parse(d(n))})}self.onmessage=n=>{const e=n.data;if(!(!e||typeof e!="object"))switch(e.type){case"init":c(()=>I(e));break;case"run":c(()=>F(e.code??""));break;case"scaffold":c(async()=>z(e.code??""));break;case"analyze":c(async()=>A(e.code??""));break;case"cancel":f?i?(Atomics.store(i,0,2),r({type:"status",status:"cancel_requested"})):r({type:"status",status:"idle",detail:"当前环境需由宿主终止运行时"}):r({type:"status",status:"idle"});break}}})();
+`;let i=null,f=null,p=null,u=null,s=null,g={...v},y=!1;const o={wasm:{loaded:0,total:0,fallback:965e4,label:"运行时内核"},stdlib:{loaded:0,total:0,fallback:262e4,label:"标准库"},lock:{loaded:0,total:0,fallback:124e3,label:"依赖清单"}},R={wasm:78,stdlib:20,lock:2},j=2;function k(){let n=j,e="";for(const a of Object.keys(o)){const r=o[a],_=r.total||r.fallback,h=Math.min(1,r.loaded/_);n+=h*R[a],h<1&&!e&&(e=r.label)}t({type:"load",percent:Math.min(99,Math.round(n)),detail:e})}function C(n){const e=self.fetch.bind(self),a=r=>r.startsWith(n)?r.includes("pyodide.asm.wasm")?"wasm":r.includes("python_stdlib.zip")?"stdlib":r.includes("pyodide-lock.json")?"lock":null:null;return self.fetch=async(r,_)=>{const h=typeof r=="string"?r:r instanceof URL?r.href:r.url,x=a(h),l=await e(r,_);if(!x||!l.ok||!l.body)return l;const L=Number(l.headers.get("content-length")||0);L>0&&(o[x].total=L);const K=l.body.getReader(),I=[];for(;;){const{done:Z,value:d}=await K.read();if(Z)break;d&&(I.push(d.buffer.slice(d.byteOffset,d.byteOffset+d.byteLength)),o[x].loaded+=d.byteLength,k())}const b=new Headers(l.headers);return b.delete("content-encoding"),b.delete("content-length"),new Response(new Blob(I),{status:l.status,statusText:l.statusText,headers:b})},()=>{self.fetch=e}}let w=Promise.resolve();function m(n){w=w.then(n).catch(e=>{t({type:"error",message:String(e&&e.stack||e)})})}function t(n){self.postMessage(n)}function E(n){return n.baseUrl?n.baseUrl.endsWith("/")?n.baseUrl:`${n.baseUrl}/`:new URL("./pyodide/",self.location.href).href}function M(n){n.mkdirTree("/wpt/scaffold"),n.writeFile("/wpt/limits.py",A),n.writeFile("/wpt/serializer.py",B),n.writeFile("/wpt/tracer.py",P),n.writeFile("/wpt/imports.py",z),n.writeFile("/wpt/scaffold/__init__.py",T),n.writeFile("/wpt/scaffold/placeholder.py",O),n.writeFile("/wpt/scaffold/skeleton.py",H)}async function U(n){if(i)return;g={...v,...n.limits??{}},t({type:"status",status:"connecting"});const e=performance.now();for(const r of Object.keys(o))o[r].loaded=0,o[r].total=0;k();const a=C(E(n));try{const r=E(n);i=await(await import(`${r}pyodide.mjs`)).loadPyodide({indexURL:r}),a(),t({type:"load",percent:96,detail:"初始化 Python"}),n.interruptBuffer&&(s=new Int32Array(n.interruptBuffer),Atomics.store(s,0,0),i.setInterruptBuffer(new Uint8Array(n.interruptBuffer))),M(i.FS),i.runPython(F),f=i.globals.get("run"),p=i.globals.get("scaffold"),u=i.globals.get("analyze"),t({type:"load",percent:100,detail:"就绪"}),t({type:"status",status:"connected",detail:`启动 ${Math.round(performance.now()-e)}ms`})}catch(r){throw a(),i=null,s=null,f=null,p=null,u=null,t({type:"status",status:"disconnected",detail:"初始化失败"}),r}}let c=[],N=0;function S(n=!1){if(!c.length||!n&&c.length<400&&performance.now()-N<30)return;const e=c;c=[],N=performance.now(),t({type:"events",events:e})}function D(){return s!==null&&Atomics.load(s,0)!==0}async function q(n){if(!i||!f)throw new Error("运行时尚未就绪");if(!n.trim()){t({type:"error",message:"代码为空"});return}s&&Atomics.store(s,0,0),y=!0,t({type:"status",status:"running"});try{t({type:"phase",step:"pkg",status:"start"});try{await i.loadPackagesFromImports(n),t({type:"phase",step:"pkg",status:"done"})}catch(e){t({type:"phase",step:"pkg",status:"error",detail:String((e==null?void 0:e.message)??e)}),console.warn("loadPackagesFromImports failed",e)}f(n,JSON.stringify(g),e=>{c.push(...JSON.parse(e)),S()},s?D:null)}finally{S(!0),y=!1}}function J(n){if(!i||!p)throw new Error("运行时尚未就绪");const e=JSON.parse(p(n)),a={type:"skeleton",ok:e.ok,nodes:e.nodes,holes:e.holes};e.error&&(a.error=e.error),t(a)}function W(n){if(!i||!u)throw new Error("运行时尚未就绪");t({type:"imports",...JSON.parse(u(n))})}self.onmessage=n=>{const e=n.data;if(!(!e||typeof e!="object"))switch(e.type){case"init":m(()=>U(e));break;case"run":m(()=>q(e.code??""));break;case"scaffold":m(async()=>J(e.code??""));break;case"analyze":m(async()=>W(e.code??""));break;case"cancel":y?s?(Atomics.store(s,0,2),t({type:"status",status:"cancel_requested"})):t({type:"status",status:"idle",detail:"当前环境需由宿主终止运行时"}):t({type:"status",status:"idle"});break}}})();
